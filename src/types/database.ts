@@ -8,6 +8,8 @@ export interface Interviewee {
   accessToken: string;
   status: 'pending' | 'submitted' | 'evaluated';
   result: 'pass' | 'fail' | null;
+  invitationSent: boolean;
+  invitationSentAt: FirebaseFirestoreTypes.Timestamp | null;
   createdAt: FirebaseFirestoreTypes.Timestamp;
   updatedAt: FirebaseFirestoreTypes.Timestamp;
 }

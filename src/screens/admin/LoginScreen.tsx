@@ -1,14 +1,22 @@
-import React, { useState } from 'react';
+import * as React from 'react';
+import { useState } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { TextInput, Button, Card, Text, HelperText } from 'react-native-paper';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function LoginScreen() {
-  const { signIn } = useAuth();
+  const { signIn, user, isAdmin } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // If logged in but not an admin, show error
+  React.useEffect(() => {
+    if (user && !isAdmin && !loading) {
+      setError('관리자 권한이 없는 계정입니다.');
+    }
+  }, [user, isAdmin, loading]);
 
   const handleLogin = async () => {
     if (!email || !password) {

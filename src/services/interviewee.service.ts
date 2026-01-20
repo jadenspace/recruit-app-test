@@ -1,7 +1,47 @@
+import 'react-native-get-random-values';
 import { collections } from '../lib/firebase';
 import { Interviewee } from '../types/database';
+import firestore from '@react-native-firebase/firestore';
+import { v4 as uuidv4 } from 'uuid';
 
 export const intervieweeService = {
+  // Create a new interviewee
+  async create(name: string, email: string): Promise<string> {
+    console.log('Creating interviewee with uuidv4...');
+    const accessToken = uuidv4();
+    const docRef = await collections.interviewees().add({
+      name,
+      email,
+      accessToken,
+      status: 'pending',
+      result: null,
+      invitationSent: false,
+      invitationSentAt: null,
+      createdAt: firestore.FieldValue.serverTimestamp(),
+      updatedAt: firestore.FieldValue.serverTimestamp(),
+    });
+    return docRef.id;
+  },
+
+  // Bulk create interviewees
+  async bulkCreate(data: { name: string; email: string }[]): Promise<void> {
+    const batch = firestore().batch();
+    
+    data.forEach((item) => {
+      const docRef = collections.interviewees().doc();
+      batch.set(docRef, {
+        name: item.name,
+        email: item.email,
+        accessToken: uuidv4(),
+        status: 'pending',
+        result: null,
+        createdAt: firestore.FieldValue.serverTimestamp(),
+        updatedAt: firestore.FieldValue.serverTimestamp(),
+      });
+    });
+
+    await batch.commit();
+  },
   // Get interviewee by access token
   async getByToken(token: string): Promise<Interviewee | null> {
     try {

@@ -25,10 +25,16 @@
       },
       "package": "com.iicombined.recruit",
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3003aa31-0caf-47c3-a7be-b4d98ea60780"
+      }
     }
   }
 }

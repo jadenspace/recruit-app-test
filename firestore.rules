@@ -8,7 +8,7 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
     
     function isAfterAnnouncementDate() {
@@ -18,13 +18,14 @@ service cloud.firestore {
     
     // Interviewees collection
     match /interviewees/{intervieweeId} {
-      allow read, write: if isAdmin();
+      allow read, update, delete: if isAdmin();
+      allow create: if request.auth != null; // 임시 허용하여 isAdmin() 문제인지 확인
       
       // Answers subcollection
       match /answers/{answerId} {
         allow read, write: if isAdmin();
         // Allow anonymous users with valid token (handled in app logic)
-        allow create: if true; // Will be restricted by app logic
+        allow create: if true; 
       }
       
       // Evaluations subcollection

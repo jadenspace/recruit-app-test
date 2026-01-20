@@ -1,8 +1,9 @@
-import React from 'react';
+import * as React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { IntervieweeStackParamList } from './linking';
 import InterviewScreen from '../screens/interviewee/InterviewScreen';
 import ResultScreen from '../screens/interviewee/ResultScreen';
+import { useAuth } from '../contexts/AuthContext';
 
 const Stack = createNativeStackNavigator<IntervieweeStackParamList>();
 
@@ -16,6 +17,13 @@ type IntervieweeNavigatorProps = {
 
 export default function IntervieweeNavigator({ route }: IntervieweeNavigatorProps) {
   const token = route.params?.token;
+  const { setIntervieweeToken } = useAuth();
+
+  React.useEffect(() => {
+    if (token) {
+      setIntervieweeToken(token);
+    }
+  }, [token]);
 
   return (
     <Stack.Navigator>
