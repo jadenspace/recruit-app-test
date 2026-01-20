@@ -86,7 +86,7 @@ export default function InterviewScreen() {
         const existingAnswers = await answerService.getByIntervieweeId(intervieweeData.id);
         const answerMap: Record<string, string> = {};
         existingAnswers.forEach((a) => {
-          answerMap[a.question_id] = a.answer_text;
+          answerMap[a.questionId] = a.answerText;
         });
         setAnswers(answerMap);
       } else {
@@ -192,7 +192,7 @@ export default function InterviewScreen() {
                 질문 {index + 1}
               </Text>
               <Text variant="bodyLarge" style={styles.questionText}>
-                {question.question_text}
+                {question.questionText}
               </Text>
               <Divider style={styles.divider} />
               <TextInput

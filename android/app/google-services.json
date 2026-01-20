@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "293286281561",
+    "project_id": "recruit-app-test",
+    "storage_bucket": "recruit-app-test.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:293286281561:android:dbf17bb89466ecd8110c48",
+        "android_client_info": {
+          "package_name": "com.iicombined.recruit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBF4fuDKvgxt4_3rjZy4G89OOrCYcBYx60"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,46 +1,52 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '../lib/supabase';
+import { answersCollection } from '../lib/firebase';
 import { Answer, Question } from '../types/database';
+import firestore from '@react-native-firebase/firestore';
 
 const DRAFT_KEY_PREFIX = 'answer_draft_';
 
 export const answerService = {
   // Get answers by interviewee ID
   async getByIntervieweeId(intervieweeId: string): Promise<Answer[]> {
-    const { data, error } = await supabase
-      .from('answers')
-      .select('*')
-      .eq('interviewee_id', intervieweeId);
+    const snapshot = await answersCollection(intervieweeId).get();
 
-    if (error) throw error;
-    return data || [];
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Answer[];
   },
 
   // Get answers with questions for an interviewee
   async getWithQuestions(intervieweeId: string) {
-    const { data, error } = await supabase
-      .from('answers')
-      .select(`
-        *,
-        question:questions(*)
-      `)
-      .eq('interviewee_id', intervieweeId);
+    const answersSnapshot = await answersCollection(intervieweeId).get();
+    
+    const answersWithQuestions = await Promise.all(
+      answersSnapshot.docs.map(async (doc) => {
+        const answerData = doc.data();
+        return {
+          id: doc.id,
+          ...answerData,
+        };
+      })
+    );
 
-    if (error) throw error;
-    return data || [];
+    return answersWithQuestions;
   },
 
   // Submit answers
   async submit(intervieweeId: string, answers: { questionId: string; text: string }[]): Promise<void> {
-    const answerData = answers.map((a) => ({
-      interviewee_id: intervieweeId,
-      question_id: a.questionId,
-      answer_text: a.text,
-    }));
+    const batch = firestore().batch();
 
-    const { error } = await supabase.from('answers').upsert(answerData);
+    answers.forEach((a) => {
+      const docRef = answersCollection(intervieweeId).doc();
+      batch.set(docRef, {
+        questionId: a.questionId,
+        answerText: a.text,
+        submittedAt: firestore.FieldValue.serverTimestamp(),
+      });
+    });
 
-    if (error) throw error;
+    await batch.commit();
 
     // Clear drafts after successful submission
     await this.clearDrafts(intervieweeId);
@@ -61,14 +67,14 @@ export const answerService = {
   // Get all drafts for an interviewee
   async getAllDrafts(intervieweeId: string, questions: Question[]): Promise<Record<string, string>> {
     const drafts: Record<string, string> = {};
-    
+
     for (const question of questions) {
       const draft = await this.getDraft(intervieweeId, question.id);
       if (draft) {
         drafts[question.id] = draft;
       }
     }
-    
+
     return drafts;
   },
 

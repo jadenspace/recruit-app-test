@@ -1,10 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import auth, { FirebaseAuthTypes } from '@react-native-firebase/auth';
+import { collections } from '../lib/firebase';
 
 interface AuthContextType {
-  session: Session | null;
-  user: User | null;
+  user: FirebaseAuthTypes.User | null;
   isAdmin: boolean;
   intervieweeToken: string | null;
   loading: boolean;
@@ -16,50 +15,33 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<FirebaseAuthTypes.User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [intervieweeToken, setIntervieweeToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        checkAdminStatus(session.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    // Listen to auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        checkAdminStatus(session.user.id);
+    // Listen to auth state changes
+    const unsubscribe = auth().onAuthStateChanged(async (firebaseUser) => {
+      setUser(firebaseUser);
+      
+      if (firebaseUser) {
+        // Check if user is admin
+        await checkAdminStatus(firebaseUser.uid);
       } else {
         setIsAdmin(false);
         setLoading(false);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return unsubscribe;
   }, []);
 
   const checkAdminStatus = async (userId: string) => {
     try {
-      const { data, error } = await supabase
-        .from('admins')
-        .select('role')
-        .eq('user_id', userId)
-        .single();
-
-      if (data && !error) {
+      const adminDoc = await collections.admins().doc(userId).get();
+      
+      if (adminDoc.exists) {
         setIsAdmin(true);
       } else {
         setIsAdmin(false);
@@ -73,21 +55,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error) throw error;
+    await auth().signInWithEmailAndPassword(email, password);
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    await auth().signOut();
     setIntervieweeToken(null);
   };
 
   const value = {
-    session,
     user,
     isAdmin,
     intervieweeToken,

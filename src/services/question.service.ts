@@ -1,75 +1,76 @@
-import { supabase } from '../lib/supabase';
+import { collections } from '../lib/firebase';
 import { Question } from '../types/database';
+import firestore from '@react-native-firebase/firestore';
 
 export const questionService = {
   // Get active questions for interviewees
   async getActiveQuestions(): Promise<Question[]> {
-    const { data, error } = await supabase
-      .from('questions')
-      .select('*')
-      .eq('is_active', true)
-      .order('question_order', { ascending: true });
+    const snapshot = await collections
+      .questions()
+      .where('isActive', '==', true)
+      .orderBy('questionOrder', 'asc')
+      .get();
 
-    if (error) throw error;
-    return data || [];
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Question[];
   },
 
   // Get all questions (for admins)
   async getAllQuestions(): Promise<Question[]> {
-    const { data, error } = await supabase
-      .from('questions')
-      .select('*')
-      .order('question_order', { ascending: true });
+    const snapshot = await collections.questions().orderBy('questionOrder', 'asc').get();
 
-    if (error) throw error;
-    return data || [];
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Question[];
   },
 
   // Create a new question
   async createQuestion(text: string, order: number): Promise<Question> {
-    const { data, error } = await supabase
-      .from('questions')
-      .insert({
-        question_text: text,
-        question_order: order,
-        is_active: true,
-      })
-      .select()
-      .single();
+    const docRef = await collections.questions().add({
+      questionText: text,
+      questionOrder: order,
+      isActive: true,
+      createdAt: firestore.FieldValue.serverTimestamp(),
+    });
 
-    if (error) throw error;
-    return data;
+    const doc = await docRef.get();
+    return {
+      id: doc.id,
+      ...doc.data(),
+    } as Question;
   },
 
   // Update a question
   async updateQuestion(
     id: string,
-    updates: { question_text?: string; question_order?: number; is_active?: boolean }
+    updates: { questionText?: string; questionOrder?: number; isActive?: boolean }
   ): Promise<Question> {
-    const { data, error } = await supabase
-      .from('questions')
-      .update(updates)
-      .eq('id', id)
-      .select()
-      .single();
+    await collections.questions().doc(id).update(updates);
 
-    if (error) throw error;
-    return data;
+    const doc = await collections.questions().doc(id).get();
+    return {
+      id: doc.id,
+      ...doc.data(),
+    } as Question;
   },
 
   // Delete a question
   async deleteQuestion(id: string): Promise<void> {
-    const { error } = await supabase.from('questions').delete().eq('id', id);
-
-    if (error) throw error;
+    await collections.questions().doc(id).delete();
   },
 
   // Update question order (bulk update)
-  async updateQuestionsOrder(questions: { id: string; question_order: number }[]): Promise<void> {
-    const promises = questions.map((q) =>
-      supabase.from('questions').update({ question_order: q.question_order }).eq('id', q.id)
-    );
+  async updateQuestionsOrder(questions: { id: string; questionOrder: number }[]): Promise<void> {
+    const batch = firestore().batch();
 
-    await Promise.all(promises);
+    questions.forEach((q) => {
+      const docRef = collections.questions().doc(q.id);
+      batch.update(docRef, { questionOrder: q.questionOrder });
+    });
+
+    await batch.commit();
   },
 };

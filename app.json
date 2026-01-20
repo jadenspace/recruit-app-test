@@ -15,7 +15,8 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.iicombined.recruit"
+      "bundleIdentifier": "com.iicombined.recruit",
+      "googleServicesFile": "./ios/app/GoogleService-Info.plist"
     },
     "android": {
       "adaptiveIcon": {

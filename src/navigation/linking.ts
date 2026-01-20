@@ -6,6 +6,7 @@ export type RootStackParamList = {
     token?: string;
   };
   AdminFlow: undefined;
+  Login: undefined;
 };
 
 export type IntervieweeStackParamList = {

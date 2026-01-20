@@ -4,6 +4,7 @@ import { AdminStackParamList } from './linking';
 import LoginScreen from '../screens/admin/LoginScreen';
 import QuestionManagementScreen from '../screens/admin/QuestionManagementScreen';
 import SystemSettingsScreen from '../screens/admin/SystemSettingsScreen';
+import AdminIntervieweeNavigator from './AdminIntervieweeNavigator';
 import { Button } from 'react-native-paper';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,6 +15,14 @@ export default function AdminNavigator() {
 
   return (
     <Drawer.Navigator>
+      <Drawer.Screen
+        name="IntervieweeList"
+        component={AdminIntervieweeNavigator}
+        options={{
+          title: '지원자 관리',
+          drawerLabel: '지원자 관리',
+        }}
+      />
       <Drawer.Screen
         name="QuestionManagement"
         component={QuestionManagementScreen}

@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    function isAfterAnnouncementDate() {
+      let settings = get(/databases/$(database)/documents/systemSettings/config).data;
+      return request.time >= settings.resultAnnouncementDate;
+    }
+    
+    // Interviewees collection
+    match /interviewees/{intervieweeId} {
+      allow read, write: if isAdmin();
+      
+      // Answers subcollection
+      match /answers/{answerId} {
+        allow read, write: if isAdmin();
+        // Allow anonymous users with valid token (handled in app logic)
+        allow create: if true; // Will be restricted by app logic
+      }
+      
+      // Evaluations subcollection
+      match /evaluations/{evaluationId} {
+        allow read, write: if isAdmin();
+      }
+    }
+    
+    // Questions collection
+    match /questions/{questionId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    // Admins collection
+    match /admins/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+    
+    // System Settings collection
+    match /systemSettings/{docId} {
+      allow read: if true; // Anyone can read settings
+      allow write: if isAdmin();
+    }
+  }
+}

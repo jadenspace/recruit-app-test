@@ -48,20 +48,33 @@ export default function RootNavigator() {
     );
   }
 
+  // Determine initial route based on state
+  const getInitialRouteName = () => {
+    if (deepLinkToken) return 'IntervieweeFlow';
+    if (user && isAdmin) return 'AdminFlow';
+    return 'Login';
+  };
+
   return (
     <NavigationContainer linking={linking}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user && isAdmin ? (
-          <Stack.Screen name="AdminFlow" component={AdminNavigator} />
-        ) : deepLinkToken ? (
-          <Stack.Screen
-            name="IntervieweeFlow"
-            component={IntervieweeNavigator}
-            initialParams={{ token: deepLinkToken }}
-          />
-        ) : (
-          <Stack.Screen name="AdminFlow" component={LoginScreen} options={{ headerShown: true, title: '로그인' }} />
-        )}
+      <Stack.Navigator 
+        screenOptions={{ headerShown: false }}
+        initialRouteName={getInitialRouteName()}
+      >
+        <Stack.Screen
+          name="IntervieweeFlow"
+          component={IntervieweeNavigator}
+          initialParams={{ token: deepLinkToken || undefined }}
+        />
+        <Stack.Screen 
+          name="AdminFlow" 
+          component={AdminNavigator} 
+        />
+        <Stack.Screen 
+          name="Login" 
+          component={LoginScreen} 
+          options={{ headerShown: true, title: '로그인' }} 
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

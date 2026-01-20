@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, FlatList, Alert } from 'react-native';
+import { View, StyleSheet, FlatList, Alert, TextInput } from 'react-native';
 import {
   FAB,
   Card,
@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Portal,
   Modal,
-  TextInput,
   Button,
   Switch,
   Divider,
@@ -45,8 +44,8 @@ export default function QuestionManagementScreen() {
   const handleOpenModal = (question?: Question) => {
     if (question) {
       setEditingQuestion(question);
-      setQuestionText(question.question_text);
-      setIsActive(question.is_active);
+      setQuestionText(question.questionText);
+      setIsActive(question.isActive);
     } else {
       setEditingQuestion(null);
       setQuestionText('');
@@ -74,12 +73,12 @@ export default function QuestionManagementScreen() {
       if (editingQuestion) {
         // Update existing question
         await questionService.updateQuestion(editingQuestion.id, {
-          question_text: questionText,
-          is_active: isActive,
+          questionText,
+          isActive,
         });
       } else {
         // Create new question
-        const maxOrder = questions.length > 0 ? Math.max(...questions.map((q) => q.question_order)) : 0;
+        const maxOrder = questions.length > 0 ? Math.max(...questions.map((q) => q.questionOrder)) : 0;
         await questionService.createQuestion(questionText, maxOrder + 1);
       }
 
@@ -117,7 +116,7 @@ export default function QuestionManagementScreen() {
   const handleToggleActive = async (question: Question) => {
     try {
       await questionService.updateQuestion(question.id, {
-        is_active: !question.is_active,
+        isActive: !question.isActive,
       });
       loadQuestions();
     } catch (error) {
@@ -131,12 +130,12 @@ export default function QuestionManagementScreen() {
       <Card.Content>
         <View style={styles.questionHeader}>
           <View style={styles.questionInfo}>
-            <Text variant="titleSmall">질문 {item.question_order}</Text>
+            <Text variant="titleSmall">질문 {item.questionOrder}</Text>
             <Text
               variant="bodyLarge"
-              style={[styles.questionText, !item.is_active && styles.inactiveText]}
+              style={[styles.questionText, !item.isActive && styles.inactiveText]}
             >
-              {item.question_text}
+              {item.questionText}
             </Text>
           </View>
           <View style={styles.actions}>
@@ -151,7 +150,7 @@ export default function QuestionManagementScreen() {
         <Divider style={styles.divider} />
         <View style={styles.footer}>
           <Text variant="bodySmall">활성화</Text>
-          <Switch value={item.is_active} onValueChange={() => handleToggleActive(item)} />
+          <Switch value={item.isActive} onValueChange={() => handleToggleActive(item)} />
         </View>
       </Card.Content>
     </Card>
@@ -199,13 +198,13 @@ export default function QuestionManagementScreen() {
               </Text>
 
               <TextInput
-                mode="outlined"
-                label="질문 내용"
                 value={questionText}
                 onChangeText={setQuestionText}
                 multiline
                 numberOfLines={4}
                 style={styles.textInput}
+                placeholder="질문 내용을 입력하세요"
+                placeholderTextColor="#999"
               />
 
               <View style={styles.switchRow}>
@@ -295,6 +294,13 @@ const styles = StyleSheet.create({
   },
   textInput: {
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 4,
+    padding: 12,
+    fontSize: 16,
+    minHeight: 100,
+    textAlignVertical: 'top',
   },
   switchRow: {
     flexDirection: 'row',

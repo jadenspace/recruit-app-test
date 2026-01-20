@@ -1,81 +1,81 @@
-import { supabase } from '../lib/supabase';
+import { collections } from '../lib/firebase';
 import { Interviewee } from '../types/database';
 
 export const intervieweeService = {
   // Get interviewee by access token
   async getByToken(token: string): Promise<Interviewee | null> {
-    const { data, error } = await supabase
-      .from('interviewees')
-      .select('*')
-      .eq('access_token', token)
-      .single();
+    try {
+      const snapshot = await collections
+        .interviewees()
+        .where('accessToken', '==', token)
+        .limit(1)
+        .get();
 
-    if (error) {
-      console.error('Error fetching interviewee:', error);
+      if (snapshot.empty) return null;
+
+      const doc = snapshot.docs[0];
+      return {
+        id: doc.id,
+        ...doc.data(),
+      } as Interviewee;
+    } catch (error) {
+      console.error('Error fetching interviewee by token:', error);
       return null;
     }
-    return data;
   },
 
   // Get all interviewees (for admins)
   async getAll(): Promise<Interviewee[]> {
-    const { data, error } = await supabase
-      .from('interviewees')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const snapshot = await collections.interviewees().orderBy('createdAt', 'desc').get();
 
-    if (error) throw error;
-    return data || [];
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Interviewee[];
   },
 
   // Get interviewee by ID
   async getById(id: string): Promise<Interviewee | null> {
-    const { data, error } = await supabase
-      .from('interviewees')
-      .select('*')
-      .eq('id', id)
-      .single();
+    try {
+      const doc = await collections.interviewees().doc(id).get();
 
-    if (error) {
-      console.error('Error fetching interviewee:', error);
+      if (!doc.exists) return null;
+
+      return {
+        id: doc.id,
+        ...doc.data(),
+      } as Interviewee;
+    } catch (error) {
+      console.error('Error fetching interviewee by ID:', error);
       return null;
     }
-    return data;
   },
 
   // Update interviewee status
   async updateStatus(id: string, status: 'pending' | 'submitted' | 'evaluated'): Promise<void> {
-    const { error } = await supabase
-      .from('interviewees')
-      .update({ status })
-      .eq('id', id);
-
-    if (error) throw error;
+    await collections.interviewees().doc(id).update({ status });
   },
 
   // Update interviewee result
   async updateResult(id: string, result: 'pass' | 'fail'): Promise<void> {
-    const { error } = await supabase
-      .from('interviewees')
-      .update({ result, status: 'evaluated' })
-      .eq('id', id);
-
-    if (error) throw error;
+    await collections.interviewees().doc(id).update({
+      result,
+      status: 'evaluated',
+    });
   },
 
   // Get statistics
   async getStatistics() {
-    const { data, error } = await supabase.from('interviewees').select('status, result');
-
-    if (error) throw error;
+    const snapshot = await collections.interviewees().get();
+    const interviewees = snapshot.docs.map((doc) => doc.data());
 
     const stats = {
-      total: data.length,
-      pending: data.filter((i) => i.status === 'pending').length,
-      submitted: data.filter((i) => i.status === 'submitted').length,
-      evaluated: data.filter((i) => i.status === 'evaluated').length,
-      passed: data.filter((i) => i.result === 'pass').length,
-      failed: data.filter((i) => i.result === 'fail').length,
+      total: interviewees.length,
+      pending: interviewees.filter((i: any) => i.status === 'pending').length,
+      submitted: interviewees.filter((i: any) => i.status === 'submitted').length,
+      evaluated: interviewees.filter((i: any) => i.status === 'evaluated').length,
+      passed: interviewees.filter((i: any) => i.result === 'pass').length,
+      failed: interviewees.filter((i: any) => i.result === 'fail').length,
     };
 
     return stats;

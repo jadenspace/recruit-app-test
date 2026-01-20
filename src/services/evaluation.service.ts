@@ -1,30 +1,26 @@
-import { supabase } from '../lib/supabase';
+import { evaluationsCollection } from '../lib/firebase';
 import { Evaluation } from '../types/database';
+import firestore from '@react-native-firebase/firestore';
 
 export const evaluationService = {
   // Get evaluations for an interviewee
   async getByIntervieweeId(intervieweeId: string): Promise<Evaluation[]> {
-    const { data, error } = await supabase
-      .from('evaluations')
-      .select('*')
-      .eq('interviewee_id', intervieweeId);
+    const snapshot = await evaluationsCollection(intervieweeId).get();
 
-    if (error) throw error;
-    return data || [];
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Evaluation[];
   },
 
   // Get evaluations with question details
   async getWithQuestions(intervieweeId: string) {
-    const { data, error } = await supabase
-      .from('evaluations')
-      .select(`
-        *,
-        question:questions(*)
-      `)
-      .eq('interviewee_id', intervieweeId);
+    const evaluationsSnapshot = await evaluationsCollection(intervieweeId).get();
 
-    if (error) throw error;
-    return data || [];
+    return evaluationsSnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
   },
 
   // Save or update evaluation
@@ -35,20 +31,35 @@ export const evaluationService = {
     comment: string,
     evaluatorId: string
   ): Promise<Evaluation> {
-    const { data, error } = await supabase
-      .from('evaluations')
-      .upsert({
-        interviewee_id: intervieweeId,
-        question_id: questionId,
-        score,
-        comment,
-        evaluator_id: evaluatorId,
-      })
-      .select()
-      .single();
+    // Find existing evaluation for this question
+    const existingSnapshot = await evaluationsCollection(intervieweeId)
+      .where('questionId', '==', questionId)
+      .limit(1)
+      .get();
 
-    if (error) throw error;
-    return data;
+    const evaluationData = {
+      questionId,
+      score,
+      comment,
+      evaluatorId,
+      evaluatedAt: firestore.FieldValue.serverTimestamp(),
+    };
+
+    let docRef;
+    if (!existingSnapshot.empty) {
+      // Update existing
+      docRef = existingSnapshot.docs[0].ref;
+      await docRef.update(evaluationData);
+    } else {
+      // Create new
+      docRef = await evaluationsCollection(intervieweeId).add(evaluationData);
+    }
+
+    const doc = await docRef.get();
+    return {
+      id: doc.id,
+      ...doc.data(),
+    } as Evaluation;
   },
 
   // Batch save evaluations
@@ -61,16 +72,19 @@ export const evaluationService = {
       evaluatorId: string;
     }[]
   ): Promise<void> {
-    const evalData = evaluations.map((e) => ({
-      interviewee_id: e.intervieweeId,
-      question_id: e.questionId,
-      score: e.score,
-      comment: e.comment,
-      evaluator_id: e.evaluatorId,
-    }));
+    const batch = firestore().batch();
 
-    const { error } = await supabase.from('evaluations').upsert(evalData);
+    evaluations.forEach((e) => {
+      const docRef = evaluationsCollection(e.intervieweeId).doc();
+      batch.set(docRef, {
+        questionId: e.questionId,
+        score: e.score,
+        comment: e.comment,
+        evaluatorId: e.evaluatorId,
+        evaluatedAt: firestore.FieldValue.serverTimestamp(),
+      });
+    });
 
-    if (error) throw error;
+    await batch.commit();
   },
 };
